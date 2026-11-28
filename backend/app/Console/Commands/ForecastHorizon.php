@@ -9,7 +9,7 @@ use Illuminate\Console\Command;
 
 class ForecastHorizon extends Command
 {
-    protected $signature = 'weather:forecast-range {--city= : City ID} {--at= : Historical issuance time in UTC} {--from=12 : First horizon, 1-24 hours} {--to=24 : Last horizon, 1-24 hours} {--algorithm=historical_average : Forecast method}';
+    protected $signature = 'weather:forecast-range {--city= : City ID} {--at= : Historical issuance time in UTC} {--from=1 : First horizon, 1-24 hours} {--to=24 : Last horizon, 1-24 hours} {--algorithm=historical_average : Forecast method}';
     protected $description = 'Generate a consecutive range of 1-24 hour ahead forecasts';
 
     public function handle(PredictionService $predictions): int

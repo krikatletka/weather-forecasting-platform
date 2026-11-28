@@ -37,10 +37,9 @@ class AlertNotificationTest extends TestCase
         ]);
     }
 
-    /** Якщо в таблиці є обов'язкові колонки (data_source тощо), додай їх сюди. */
-    private function log(float $temp, string $time): WeatherLog
+    private function log(float $temp, string $time, ?string $source = null): WeatherLog
     {
-        return WeatherLog::create([
+        $attributes = [
             'city_id' => $this->city->id,
             'recorded_at' => $time,
             'temperature' => $temp,
@@ -50,7 +49,13 @@ class AlertNotificationTest extends TestCase
             'wind_direction' => 180,
             'precipitation' => 0,
             'weather_code' => 3,
-        ]);
+        ];
+
+        if ($source !== null) {
+            $attributes['data_source'] = $source;
+        }
+
+        return WeatherLog::create($attributes);
     }
 
     private function handle(WeatherLog $log): void
@@ -79,6 +84,32 @@ class AlertNotificationTest extends TestCase
         $this->handle($this->log(-1, '2026-11-12 10:00:00'));  // знову спрацювало
 
         $this->assertSame(2, NotificationLog::count());
+    }
+
+    public function test_alert_ignores_previous_weather_from_other_sources(): void
+    {
+        Queue::fake();
+
+        $this->handle($this->log(3, '2026-11-12 09:00:00', 'open_meteo_model'));
+        $this->handle($this->log(-2, '2026-11-12 10:00:00', 'open_meteo_model'));
+        $this->log(5, '2026-11-12 10:30:00', 'synthetic');
+        $this->handle($this->log(-3, '2026-11-12 11:00:00', 'open_meteo_model'));
+
+        $this->assertSame(1, NotificationLog::count());
+        Queue::assertPushed(SendWeatherAlertJob::class, 1);
+    }
+
+    public function test_repeated_event_does_not_create_another_notification(): void
+    {
+        Queue::fake();
+
+        $this->handle($this->log(3, '2026-11-12 09:00:00'));
+        $log = $this->log(-2, '2026-11-12 10:00:00');
+        $this->handle($log);
+        $this->handle($log);
+
+        $this->assertSame(1, NotificationLog::count());
+        Queue::assertPushed(SendWeatherAlertJob::class, 1);
     }
 
     public function test_inactive_rule_does_not_fire(): void

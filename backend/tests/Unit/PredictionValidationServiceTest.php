@@ -24,7 +24,8 @@ class PredictionValidationServiceTest extends TestCase
 
     private function log(string $time, float $temp): void
     {
-        DB::table('weather_logs')->insert([
+        DB::table('weather_archive_logs')->insert([
+            'data_source' => 'open_meteo_era5',
             'city_id' => $this->cityId, 'recorded_at' => $time, 'temperature' => $temp,
             'surface_pressure' => 1000, 'humidity' => 70, 'wind_speed' => 3,
             'wind_direction' => 180, 'weather_code' => 3,

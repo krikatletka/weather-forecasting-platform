@@ -19,6 +19,12 @@ services:
       retries: 5
       start_period: 30s
 
+  mailpit:
+    image: axllent/mailpit:v1
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025"
+
   backend:
     build:
       context: ./backend
@@ -37,6 +43,12 @@ services:
       DB_DATABASE: weather_db
       DB_USERNAME: weather_user
       DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      MAIL_MAILER: ${WEATHER_MAIL_MAILER:-smtp}
+      MAIL_HOST: ${WEATHER_MAIL_HOST:-mailpit}
+      MAIL_PORT: ${WEATHER_MAIL_PORT:-1025}
+      MAIL_SCHEME: ${WEATHER_MAIL_SCHEME:-smtp}
+      MAIL_USERNAME: ${WEATHER_MAIL_USERNAME:-null}
+      MAIL_PASSWORD: ${WEATHER_MAIL_PASSWORD:-null}
     depends_on:
       postgres:
         condition: service_healthy
@@ -56,6 +68,12 @@ services:
       DB_DATABASE: weather_db
       DB_USERNAME: weather_user
       DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      MAIL_MAILER: ${WEATHER_MAIL_MAILER:-smtp}
+      MAIL_HOST: ${WEATHER_MAIL_HOST:-mailpit}
+      MAIL_PORT: ${WEATHER_MAIL_PORT:-1025}
+      MAIL_SCHEME: ${WEATHER_MAIL_SCHEME:-smtp}
+      MAIL_USERNAME: ${WEATHER_MAIL_USERNAME:-null}
+      MAIL_PASSWORD: ${WEATHER_MAIL_PASSWORD:-null}
     depends_on:
       postgres:
         condition: service_healthy
@@ -65,6 +83,7 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
+    container_name: weather-scheduler
     restart: unless-stopped
     working_dir: /var/www/html
     volumes:
@@ -76,6 +95,12 @@ services:
       DB_DATABASE: weather_db
       DB_USERNAME: weather_user
       DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      MAIL_MAILER: ${WEATHER_MAIL_MAILER:-smtp}
+      MAIL_HOST: ${WEATHER_MAIL_HOST:-mailpit}
+      MAIL_PORT: ${WEATHER_MAIL_PORT:-1025}
+      MAIL_SCHEME: ${WEATHER_MAIL_SCHEME:-smtp}
+      MAIL_USERNAME: ${WEATHER_MAIL_USERNAME:-null}
+      MAIL_PASSWORD: ${WEATHER_MAIL_PASSWORD:-null}
     depends_on:
       postgres:
         condition: service_healthy

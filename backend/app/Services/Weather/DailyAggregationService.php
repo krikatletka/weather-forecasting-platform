@@ -16,6 +16,7 @@ class DailyAggregationService
 
         $query = DB::table('weather_logs')
             ->select('city_id')
+            ->where('data_source', 'open_meteo_model')
             ->selectRaw('DATE(recorded_at) AS day')
             ->selectRaw('MIN(temperature) AS temp_min, MAX(temperature) AS temp_max, AVG(temperature) AS temp_avg')
             ->selectRaw('AVG(surface_pressure) AS avg_pressure, SUM(precipitation) AS total_precipitation')
