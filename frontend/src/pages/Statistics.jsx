@@ -10,6 +10,8 @@ const algorithmNames = {
 
 function Statistics({ cities, selectedCity, setSelectedCity }) {
   const [period, setPeriod] = useState("7");
+  const [source, setSource] = useState("model");
+  const [version, setVersion] = useState("1");
 
   const [history, setHistory] = useState([]);
   const [accuracy, setAccuracy] = useState(null);
@@ -34,26 +36,7 @@ function Statistics({ cities, selectedCity, setSelectedCity }) {
         const cityId = selectedCity.id;
         const hours = period === "24" ? 24 : Number(period) * 24;
 
-        const dateTo = new Date();
-        const dateFrom = new Date();
-
-        dateFrom.setDate(
-          dateFrom.getDate() - (period === "24" ? 0 : Number(period) - 1),
-        );
-
-        const formatDate = (date) => {
-          const year = date.getFullYear();
-          const month = String(date.getMonth() + 1).padStart(2, "0");
-          const day = String(date.getDate()).padStart(2, "0");
-
-          return `${year}-${month}-${day}`;
-        };
-
-        const params = new URLSearchParams({
-          city_id: String(cityId),
-          date_from: formatDate(dateFrom),
-          date_to: formatDate(dateTo),
-        });
+        const params = new URLSearchParams({ city_id: String(cityId), hours: String(hours), source, version });
 
         const [historyResponse, accuracyResponse, comparisonResponse] =
           await Promise.all([
@@ -101,7 +84,7 @@ function Statistics({ cities, selectedCity, setSelectedCity }) {
     fetchStatistics();
 
     return () => controller.abort();
-  }, [selectedCity.id, period]);
+  }, [selectedCity.id, period, source, version]);
 
   // Завантаження результатів backtesting
   useEffect(() => {
@@ -205,6 +188,19 @@ function Statistics({ cities, selectedCity, setSelectedCity }) {
         </select>
       </div>
 
+      <div className="statistics-controls">
+        <label htmlFor="validation-source">Джерело перевірки:</label>
+        <select id="validation-source" value={source} onChange={e => setSource(e.target.value)}>
+          <option value="model">Open-Meteo (модельні оцінки)</option>
+          <option value="era5">ERA5 (реаналіз)</option>
+          <option value="legacy">Старі записи без підтвердженого джерела</option>
+        </select>
+        <label htmlFor="algorithm-version">Версія:</label>
+        <select id="algorithm-version" value={version} onChange={e => setVersion(e.target.value)}>
+          <option value="1">Початкова (v1)</option>
+          <option value="2">Оновлена (v2)</option>
+        </select>
+      </div>
       {loading && <p className="weather-status">Завантаження статистики...</p>}
 
       {error && <p className="weather-error">{error}</p>}
@@ -242,19 +238,26 @@ function Statistics({ cities, selectedCity, setSelectedCity }) {
             {(!accuracy?.overall?.total_checked ||
               accuracy.overall.total_checked === 0) && (
               <p className="weather-status">
-                Поки немає перевірених прогнозів. Дані з'являться після
-                отримання придатних фактичних вимірювань.
+                Поки немає перевірених прогнозів для обраного періоду, джерела та версії. Нові прогнози перевіряються не раніше ніж через 24 години після розрахунку.
               </p>
             )}
           </section>
 
+          <section className="accuracy-card">
+            <h2>Прогнозовано vs фактично (обране джерело)</h2>
+            <p>Open-Meteo та ERA5 — модельні оцінки, не незалежні вимірювання станцій. До 100 останніх перевірок.</p>
+            <div style={{overflowX: "auto"}}><table style={{width: "100%", textAlign: "left"}}>
+              <thead><tr><th>Цільовий час UTC</th><th>Алгоритм</th><th>Прогноз °C</th><th>Оцінка °C</th><th>Відхилення °C</th></tr></thead>
+              <tbody>{(accuracy?.rows || []).map(row => <tr key={row.id}><td>{row.predicted_for_at}</td><td>{algorithmNames[row.algorithm_type]} v{row.algorithm_version}</td><td>{formatNumber(row.predicted_temp)}</td><td>{formatNumber(row.actual)}</td><td>{formatNumber(row.deviation)}</td></tr>)}</tbody>
+            </table></div>
+          </section>
           {/* Порівняння алгоритмів за перевіреними прогнозами */}
           <section className="accuracy-card">
             <div className="section-heading">
               <div>
                 <h2>Порівняння алгоритмів</h2>
                 <p>
-                  Чим менша середня абсолютна похибка MAE, тим точніший алгоритм
+                  Менша MAE означає меншу похибку на доступній вибірці; кількість та набір прогнозів можуть відрізнятися.
                 </p>
               </div>
             </div>
@@ -264,7 +267,7 @@ function Statistics({ cities, selectedCity, setSelectedCity }) {
                 <div className="statistics-summary">
                   <div className="statistic-box">
                     <span>🏆</span>
-                    <p>Найкращий алгоритм</p>
+                    <p>Найменша MAE на доступній вибірці</p>
                     <h2>{comparison.best_algorithm || "—"}</h2>
                   </div>
                 </div>
@@ -305,7 +308,7 @@ function Statistics({ cities, selectedCity, setSelectedCity }) {
               <div>
                 <p className="page-label">АРХІВНЕ ТЕСТУВАННЯ</p>
                 <h2>Порівняння алгоритмів прогнозування</h2>
-                <p>Перевірка алгоритмів на історичних погодних даних ERA5</p>
+                <p>Перевірка оновлених алгоритмів v2 на історичних погодних даних ERA5</p>
               </div>
             </div>
 
@@ -461,7 +464,7 @@ function Statistics({ cities, selectedCity, setSelectedCity }) {
             <div className="section-heading">
               <div>
                 <h2>Історія погоди</h2>
-                <p>{selectedCity.name} — погодні записи з бази даних</p>
+                <p>{selectedCity.name} — погодні записи Open-Meteo (модельні оцінки)</p>
               </div>
             </div>
 

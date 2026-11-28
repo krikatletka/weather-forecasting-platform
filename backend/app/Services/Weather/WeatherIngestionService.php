@@ -26,7 +26,7 @@ class WeatherIngestionService
             'wind_speed_unit' => 'ms',
             'precipitation_unit' => 'mm',
             'timezone' => 'UTC',
-            'past_days' => 2,
+            'past_days' => 14,
             'forecast_days' => 1,
         ]);
 
@@ -77,15 +77,15 @@ class WeatherIngestionService
                 $failed++;
                 continue;
             }
-            // Respect the city's unique (city_id, recorded_at) constraint.
+            // Keep synthetic and model data separate, including overlapping timestamps.
             // Existing synthetic history is deliberately not overwritten.
             $log = WeatherLog::query()->firstOrCreate(
-                ['city_id' => $city->id, 'recorded_at' => $timestamp->format('Y-m-d H:i:s')],
+                ['city_id' => $city->id, 'recorded_at' => $timestamp->format('Y-m-d H:i:s'), 'data_source' => 'open_meteo_model'],
                 $values
             );
             if ($log->wasRecentlyCreated) {
                 $inserted++;
-                // Лише свіжі записи: при першому запуску (past_days=2) чи після простою
+                // Лише свіжі записи: при першому запуску (past_days=14) чи після простою
                 // не надсилаємо листи про вчорашню погоду.
                 if ($timestamp->greaterThanOrEqualTo($now->subHours(self::ALERT_MAX_AGE_HOURS))) {
                     $this->notifyAlerts($log);

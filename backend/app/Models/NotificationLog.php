@@ -12,6 +12,7 @@ class NotificationLog extends Model
 
     protected $fillable = [
         'alert_rule_id',
+        'weather_log_id',
         'user_id',
         'triggered_value',
         'sent_at',

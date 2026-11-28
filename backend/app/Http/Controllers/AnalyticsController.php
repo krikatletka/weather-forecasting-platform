@@ -27,6 +27,9 @@ class AnalyticsController extends Controller
     private function validateFilters(Request $request): array
     {
         return $request->validate([
+            'source' => ['nullable', 'in:model,era5,legacy'],
+            'version' => ['nullable', 'integer', 'in:1,2'],
+            'hours' => ['nullable', 'integer', 'min:1', 'max:4320'],
             'city_id'   => ['nullable', 'integer'],
             'algorithm' => ['nullable', 'string', 'in:historical_average,similar_conditions'],
             'date_from' => ['nullable', 'date_format:Y-m-d'],

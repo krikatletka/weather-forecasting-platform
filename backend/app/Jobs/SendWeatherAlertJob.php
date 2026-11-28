@@ -19,6 +19,11 @@ class SendWeatherAlertJob implements ShouldQueue
 
     public function __construct(public int $notificationLogId) {}
 
+    public function middleware(): array
+    {
+        return [(new \Illuminate\Queue\Middleware\WithoutOverlapping("weather-alert:{$this->notificationLogId}"))->releaseAfter(15)->expireAfter(120)];
+    }
+
     public function handle(): void
     {
         $log = NotificationLog::with('alertRule.user', 'alertRule.city')->find($this->notificationLogId);

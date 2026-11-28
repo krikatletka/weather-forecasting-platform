@@ -2,7 +2,6 @@
 
 namespace App\Services\Weather;
 
-use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 class BacktestingService
@@ -30,6 +29,7 @@ class BacktestingService
             ->whereIn('id', function ($query) {
                 $query->select('city_id')
                     ->from('weather_archive_logs')
+                    ->where('data_source', 'open_meteo_era5')
                     ->distinct();
             });
 
@@ -58,6 +58,7 @@ class BacktestingService
         foreach ($cities as $city) {
             $archive = DB::table('weather_archive_logs')
                 ->where('city_id', $city->id)
+                ->where('data_source', 'open_meteo_era5')
                 ->orderBy('recorded_at')
                 ->get();
 
@@ -65,146 +66,90 @@ class BacktestingService
                 continue;
             }
 
-            $rows = $archive->all();
+            // Normalize timestamps and features once, rather than parsing
+            // the entire archive for every forecast and horizon.
             $map = [];
-
-            foreach ($rows as $row) {
-                $map[$row->recorded_at] = $row;
+            foreach ($archive as $row) {
+                $timestamp = (new \DateTimeImmutable(
+                    $row->recorded_at, new \DateTimeZone('UTC')
+                ))->getTimestamp();
+                $map[$timestamp] = $this->features($row);
             }
-
-            $firstAt = CarbonImmutable::parse(
-                $rows[0]->recorded_at,
-                'UTC'
-            );
-
-            $lastAt = CarbonImmutable::parse(
-                $rows[count($rows) - 1]->recorded_at,
-                'UTC'
-            );
-
-            // Перші 7 днів залишаємо для накопичення історії.
-            $issuedAt = $firstAt->addDays(7)->startOfHour();
-
-            // Залишаємо запас для прогнозу на 24 години.
-            $lastIssueAt = $lastAt->subHours(24);
-
+            ksort($map, SORT_NUMERIC);
+            $times = array_keys($map);
+            $firstAt = $times[0];
+            $lastAt = $times[count($times) - 1];
+            $firstIssueAt = intdiv($firstAt + 7 * 86400, 3600) * 3600;
+            $lastIssueAt = $lastAt - 24 * 3600;
             $cityTested = false;
 
-            while ($issuedAt->lessThanOrEqualTo($lastIssueAt)) {
-                $issuedString = $issuedAt->format('Y-m-d H:i:s');
-
-                // Поточне значення на момент створення прогнозу.
-                $currentRow = $map[$issuedString] ?? null;
-
-                if ($currentRow === null) {
-                    $issuedAt = $issuedAt->addHours($strideHours);
+            for ($issuedAt = $firstIssueAt; $issuedAt <= $lastIssueAt;
+                $issuedAt += $strideHours * 3600) {
+                $current = $map[$issuedAt] ?? null;
+                if ($current === null) {
                     continue;
                 }
 
-                $current = $this->features($currentRow);
-
-                foreach ($horizons as $horizon) {
-                    $targetAt = $issuedAt->addHours($horizon);
-                    $targetString = $targetAt->format('Y-m-d H:i:s');
-
-                    // Фактичне значення використовується лише для оцінки.
-                    $actualRow = $map[$targetString] ?? null;
-
-                    if ($actualRow === null) {
-                        continue;
+                // Match only previously available candidate states. The same
+                // candidate list is reusable across all four horizons.
+                $eligible = [];
+                foreach ($times as $when) {
+                    if ($when >= $issuedAt) {
+                        break;
                     }
-
-                    // Історія містить тільки записи до issuedAt.
-                    $history = [];
-
-                    foreach ($rows as $row) {
-                        if ($row->recorded_at < $issuedString) {
-                            $history[] = $row;
-                        } else {
-                            break;
-                        }
-                    }
-
-                    // 1. Historical Average
-                    $samples = [];
-
-                    foreach ($history as $row) {
-                        $when = CarbonImmutable::parse(
-                            $row->recorded_at,
-                            'UTC'
-                        );
-
-                        if ($when->hour === $targetAt->hour) {
-                            $samples[] = [
-                                'temperature' => (float) $row->temperature,
-                                'precipitation' => (float) $row->precipitation,
-                            ];
-                        }
-                    }
-
-                    $samples = array_slice($samples, -30);
-
-                    $averageResult = $this->algorithms
-                        ->historicalAverage($samples);
-
-                    if ($averageResult !== null) {
-                        $this->addResult(
-                            $metrics['historical_average'][$horizon],
-                            $averageResult['temperature'],
-                            (float) $actualRow->temperature
-                        );
-
-                        $cityTested = true;
-                    }
-
-                    // 2. Similar Conditions
-                    $pairs = [];
-
-                    foreach ($history as $row) {
-                        $when = CarbonImmutable::parse(
-                            $row->recorded_at,
-                            'UTC'
-                        );
-
-                        $futureAt = $when->addHours($horizon);
-
-                        // Обидві частини пари мають бути відомі
-                        // до моменту створення прогнозу.
-                        if (!$futureAt->lessThan($issuedAt)) {
-                            continue;
-                        }
-
-                        $futureString = $futureAt->format(
-                            'Y-m-d H:i:s'
-                        );
-
-                        $futureRow = $map[$futureString] ?? null;
-
-                        if ($futureRow === null) {
-                            continue;
-                        }
-
-                        $pairs[] = [
-                            'current' => $this->features($row),
-                            'future' => $this->features($futureRow),
-                        ];
-                    }
-
-                    $similarResult = $this->algorithms
-                        ->similarConditions($current, $pairs);
-
-                    if ($similarResult !== null) {
-                        $this->addResult(
-                            $metrics['similar_conditions'][$horizon],
-                            $similarResult['temperature'],
-                            (float) $actualRow->temperature
-                        );
-
-                        $cityTested = true;
+                    $past = $map[$when];
+                    if (abs($current['surface_pressure'] - $past['surface_pressure']) <= 3 &&
+                        abs($current['humidity'] - $past['humidity']) <= 5) {
+                        $eligible[] = $when;
                     }
                 }
 
-                $issuedAt = $issuedAt->addHours($strideHours);
+                foreach ($horizons as $horizon) {
+                    $offset = $horizon * 3600;
+                    $targetAt = $issuedAt + $offset;
+                    $actual = $map[$targetAt] ?? null;
+                    if ($actual === null) {
+                        continue;
+                    }
+
+                    // Same UTC hour, last 14 days, chronological order.
+                    $samples = [];
+                    for ($when = $targetAt - 15 * 86400; $when < $issuedAt; $when += 86400) {
+                        if ($when < $issuedAt - 14 * 86400 || !isset($map[$when])) {
+                            continue;
+                        }
+                        $samples[] = [
+                            'day' => $when / 86400,
+                            'temperature' => $map[$when]['temperature'],
+                            'precipitation' => $map[$when]['precipitation'],
+                        ];
+                    }
+                    $averageResult = $this->algorithms->historicalAverage($samples, $targetAt / 86400);
+                    if ($averageResult !== null) {
+                        $this->addResult($metrics['historical_average'][$horizon],
+                            $averageResult['temperature'], $actual['temperature']);
+                        $cityTested = true;
+                    }
+
+                    // The outcome of each analog must also precede issuance.
+                    $pairs = [];
+                    foreach ($eligible as $when) {
+                        $futureAt = $when + $offset;
+                        if ($futureAt >= $issuedAt) {
+                            break;
+                        }
+                        if (!isset($map[$futureAt])) {
+                            continue;
+                        }
+                        $pairs[] = ['current' => $map[$when], 'future' => $map[$futureAt]];
+                    }
+                    $similarResult = $this->algorithms->similarConditions($current, $pairs);
+                    if ($similarResult !== null) {
+                        $this->addResult($metrics['similar_conditions'][$horizon],
+                            $similarResult['temperature'], $actual['temperature']);
+                        $cityTested = true;
+                    }
+                }
             }
 
             if ($cityTested) {
@@ -243,6 +188,7 @@ class BacktestingService
         return [
             'tested_cities' => $testedCities,
             'stride_hours' => $strideHours,
+            'algorithm_version' => 2,
             'results' => $results,
         ];
     }

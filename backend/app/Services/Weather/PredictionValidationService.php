@@ -22,6 +22,8 @@ class PredictionValidationService
 
         DB::table('weather_predictions')
             ->whereNull('actual_temp')
+            ->where('generated_at', '<=', CarbonImmutable::now('UTC')->subHours(24)->format('Y-m-d H:i:s'))
+            ->whereColumn('predicted_for_at', '>', 'generated_at')
             ->whereNotNull('predicted_temp')
             ->where('predicted_for_at', '<=', $archiveAvailableUntil)
             ->whereExists(function ($query) {
@@ -56,6 +58,7 @@ class PredictionValidationService
                         ->whereNull('actual_temp')
                         ->update([
                             'actual_temp' => $actual,
+                            'actual_source' => 'open_meteo_era5',
                             'error_margin' => round(
                                 abs((float) $actual - (float) $prediction->predicted_temp),
                                 2
@@ -84,6 +87,7 @@ class PredictionValidationService
 
         DB::table('weather_predictions')
             ->whereNull('model_actual_temp')
+            ->where('generated_at', '<=', CarbonImmutable::now('UTC')->subHours(24)->format('Y-m-d H:i:s'))
             ->whereNotNull('predicted_temp')
             ->where('predicted_for_at', '<=', $completedUntil)
             // Прогноз має бути створений раніше за цільовий час.

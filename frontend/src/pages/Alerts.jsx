@@ -1,7 +1,16 @@
 import { useState, useEffect } from "react";
-import weatherData from "../data/weatherData";
+
 
 const API_URL = "http://localhost:8000/api";
+
+// Заголовки запитів із токеном авторизації
+function getHeaders(token) {
+  return {
+    "Content-Type": "application/json",
+    Accept: "application/json",
+    Authorization: `Bearer ${token}`,
+  };
+}
 
 // Перетворення даних із Laravel у формат компонента
 function formatRule(rule) {
@@ -16,7 +25,7 @@ function formatRule(rule) {
   };
 }
 
-function Alerts({ cities = weatherData.cities, token }) {
+function Alerts({ cities = [], token }) {
   const [rules, setRules] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -30,13 +39,15 @@ function Alerts({ cities = weatherData.cities, token }) {
     temperature: "Температура",
     wind: "Швидкість вітру",
     humidity: "Вологість",
+    surface_pressure: "Атмосферний тиск",
     precipitation: "Опади",
   };
 
   const parameterUnits = {
     temperature: "°C",
-    wind: "км/год",
+    wind: "м/с",
     humidity: "%",
+    surface_pressure: "гПа",
     precipitation: "мм",
   };
 
@@ -44,15 +55,6 @@ function Alerts({ cities = weatherData.cities, token }) {
     below: "нижче",
     above: "вище",
   };
-
-  // Заголовки запитів із токеном авторизації
-  function getHeaders() {
-    return {
-      "Content-Type": "application/json",
-      Accept: "application/json",
-      Authorization: `Bearer ${token}`,
-    };
-  }
 
   // Отримання повідомлення про помилку Laravel
   async function getErrorMessage(response) {
@@ -79,7 +81,7 @@ function Alerts({ cities = weatherData.cities, token }) {
         setError("");
 
         const response = await fetch(`${API_URL}/alerts`, {
-          headers: getHeaders(),
+          headers: getHeaders(token),
         });
 
         if (!response.ok) {
@@ -112,7 +114,7 @@ function Alerts({ cities = weatherData.cities, token }) {
 
       const response = await fetch(`${API_URL}/alerts`, {
         method: "POST",
-        headers: getHeaders(),
+        headers: getHeaders(token),
         body: JSON.stringify({
           city_id: Number(cityId),
           parameter: parameter === "wind" ? "wind_speed" : parameter,
@@ -143,7 +145,7 @@ function Alerts({ cities = weatherData.cities, token }) {
 
       const response = await fetch(`${API_URL}/alerts/${id}`, {
         method: "DELETE",
-        headers: getHeaders(),
+        headers: getHeaders(token),
       });
 
       if (!response.ok) {
@@ -169,7 +171,7 @@ function Alerts({ cities = weatherData.cities, token }) {
 
       const response = await fetch(`${API_URL}/alerts/${id}`, {
         method: "PUT",
-        headers: getHeaders(),
+        headers: getHeaders(token),
         body: JSON.stringify({
           is_active: !rule.enabled,
         }),
@@ -236,6 +238,7 @@ function Alerts({ cities = weatherData.cities, token }) {
             >
               <option value="temperature">Температура</option>
               <option value="wind">Швидкість вітру</option>
+              <option value="surface_pressure">Атмосферний тиск</option>
               <option value="humidity">Вологість</option>
               <option value="precipitation">Опади</option>
             </select>

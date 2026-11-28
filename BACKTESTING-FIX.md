@@ -1,0 +1,1 @@
+Replace backend/app/Services/Weather/BacktestingService.php only. PHP syntax checked; results compared with original on a synthetic 30-day fixture. No database migrations or changes. Run weather:backtest --city=1 --stride=6 to verify with your PostgreSQL archive.

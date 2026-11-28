@@ -7,7 +7,7 @@ use PHPUnit\Framework\TestCase;
 
 class ForecastAlgorithmsTest extends TestCase
 {
-    public function test_historical_average_requires_at_least_three_observations(): void
+    public function test_historical_average_requires_at_least_seven_observations(): void
     {
         $this->assertNull((new ForecastAlgorithms())->historicalAverage([
             ['temperature' => 1.0, 'precipitation' => 0.0],
@@ -16,14 +16,19 @@ class ForecastAlgorithmsTest extends TestCase
 
     public function test_historical_average_calculates_temperature_and_rain(): void
     {
-        $result = (new ForecastAlgorithms())->historicalAverage([
-            ['temperature' => 8.0, 'precipitation' => 0.0],
-            ['temperature' => 10.0, 'precipitation' => 1.5],
-            ['temperature' => 12.0, 'precipitation' => 0.0],
-        ]);
-        $this->assertSame(10.0, $result['temperature']);
+        $samples = array_map(fn ($i) => ['temperature' => (float) $i, 'precipitation' => 0.5], range(1, 7));
+        $result = (new ForecastAlgorithms())->historicalAverage($samples);
+        $this->assertSame(8.0, $result['temperature']);
         $this->assertSame(0.5, $result['precipitation']);
-        $this->assertSame(3, $result['samples']);
+        $this->assertSame(7, $result['samples']);
+    }
+
+    public function test_knn_rejects_out_of_tolerance_candidates(): void
+    {
+        $current = ['temperature' => 12.0, 'surface_pressure' => 1013.0, 'humidity' => 70.0, 'wind_speed' => 4.0, 'wind_direction' => 359.0];
+        $past = array_replace($current, ['surface_pressure' => 1017.0]);
+        $pair = ['current' => $past, 'future' => ['temperature' => 13.0, 'precipitation' => 0.0]];
+        $this->assertNull((new ForecastAlgorithms())->similarConditions($current, array_fill(0, 5, $pair)));
     }
 
     public function test_knn_predicts_using_future_changes_and_nonnegative_rain(): void

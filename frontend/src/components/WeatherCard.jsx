@@ -1,38 +1,10 @@
-import { useState, useEffect } from "react";
-
-function WeatherCard({ city, forecast = [], currentWeather = null }) {
-  const [currentTime, setCurrentTime] = useState(new Date());
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setCurrentTime(new Date());
-    }, 30000);
-
-    return () => clearInterval(timer);
-  }, []);
-
-  const currentHour = currentTime.getHours();
-
-  const currentForecast = forecast.find((item) => {
-    return item.time && Number(item.time.slice(0, 2)) === currentHour;
-  });
-
-  // Визначення джерела погодних даних
+function WeatherCard({ city, currentWeather = null }) {
   const hasApiData = Boolean(currentWeather);
-
-  const temperature = hasApiData
-    ? Number(currentWeather.temperature)
-    : (currentForecast?.temperature ?? city.temperature ?? null);
-
-  const humidity = hasApiData ? currentWeather.humidity : city.humidity;
-
-  const wind = hasApiData ? currentWeather.wind_speed : city.wind;
-
-  const pressure = hasApiData ? currentWeather.surface_pressure : city.pressure;
-
-  const precipitation = hasApiData
-    ? currentWeather.precipitation
-    : city.precipitation;
+  const temperature = currentWeather?.temperature;
+  const humidity = currentWeather?.humidity;
+  const wind = currentWeather?.wind_speed;
+  const pressure = currentWeather?.surface_pressure;
+  const precipitation = currentWeather?.precipitation;
 
   // Перетворення погодного коду API на іконку
   function getWeatherIcon(code) {
@@ -59,7 +31,7 @@ function WeatherCard({ city, forecast = [], currentWeather = null }) {
 
   const icon = hasApiData
     ? getWeatherIcon(Number(currentWeather.weather_code))
-    : (currentForecast?.icon ?? city.icon ?? "🌤️");
+    : "—";
 
   function getCondition(weatherIcon) {
     if (weatherIcon === "☀️") return "Ясно";
@@ -71,14 +43,10 @@ function WeatherCard({ city, forecast = [], currentWeather = null }) {
     if (weatherIcon === "❄️") return "Сніг";
     if (weatherIcon === "⛈️") return "Гроза";
 
-    return city.condition || "Невідомо";
+    return "Невідомо";
   }
 
-  const feelsLike = hasApiData
-    ? temperature
-    : currentForecast
-      ? temperature
-      : (city.feelsLike ?? temperature);
+  const feelsLike = currentWeather?.apparent_temperature;
 
   // Перетворення напрямку вітру з градусів у сторони світу
   function getWindDirection(degrees) {
@@ -95,7 +63,7 @@ function WeatherCard({ city, forecast = [], currentWeather = null }) {
 
   const windDirection = hasApiData
     ? getWindDirection(currentWeather.wind_direction)
-    : city.windDirection || "";
+    : "";
 
   function formatValue(value, digits = 0) {
     if (value === null || value === undefined || value === "") {
@@ -116,7 +84,7 @@ function WeatherCard({ city, forecast = [], currentWeather = null }) {
       <div className="weather-card-top">
         <div>
           <p className="card-label">ПОТОЧНА ПОГОДА</p>
-          <h2>{city.name}</h2>
+          <h2>{city?.name ?? "—"}</h2>
           <p className="weather-condition">{getCondition(icon)}</p>
         </div>
 
@@ -145,7 +113,7 @@ function WeatherCard({ city, forecast = [], currentWeather = null }) {
           <div>
             <small>Вітер</small>
             <strong>
-              {formatValue(wind)} км/год {windDirection}
+              {formatValue(wind)} м/с {windDirection}
             </strong>
           </div>
         </div>
@@ -169,8 +137,8 @@ function WeatherCard({ city, forecast = [], currentWeather = null }) {
 
       {hasApiData && currentWeather.recorded_at && (
         <p className="weather-data-source">
-          Дані з бази:{" "}
-          {new Date(currentWeather.recorded_at).toLocaleString("uk-UA")}
+          Дані Open-Meteo (модель):{" "}
+          {new Date(currentWeather.recorded_at).toLocaleString("uk-UA", {timeZone:"Europe/Kyiv"})}
         </p>
       )}
     </div>

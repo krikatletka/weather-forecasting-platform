@@ -9,7 +9,7 @@ import Alerts from "./pages/Alerts";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 
-import weatherData from "./data/weatherData";
+
 
 const API_URL = "http://localhost:8000/api";
 
@@ -29,25 +29,21 @@ function App() {
     return localStorage.getItem("weather-theme") || "dark";
   });
 
-  const [cities, setCities] = useState(
-    weatherData.cities.map((city) => ({
-      ...city,
-      weatherDataId: city.id,
-      apiCity: false,
-    })),
-  );
-
+  const [cities, setCities] = useState([]);
   const [citiesLoaded, setCitiesLoaded] = useState(false);
-  const [selectedCity, setSelectedCity] = useState(weatherData.cities[0]);
+  const [selectedCity, setSelectedCity] = useState(null);
+  const [citiesError, setCitiesError] = useState("");
 
   const [weatherResult, setWeatherResult] = useState(null);
   const [weatherRequestError, setWeatherRequestError] = useState(null);
 
   const currentWeather =
-    weatherResult?.cityId === selectedCity?.id ? weatherResult.data : null;
+    weatherResult && selectedCity && weatherResult.cityId === selectedCity.id
+      ? weatherResult.data
+      : null;
 
   const weatherError =
-    weatherRequestError?.cityId === selectedCity?.id
+    weatherRequestError && selectedCity && weatherRequestError.cityId === selectedCity.id
       ? weatherRequestError.message
       : "";
 
@@ -77,42 +73,26 @@ function App() {
 
         const result = await response.json();
 
-        const apiCities = result.data.map((apiCity) => {
-          const mockCity = weatherData.cities.find(
-            (city) => city.name.toLowerCase() === apiCity.name.toLowerCase(),
-          );
-
-          return {
-            ...mockCity,
-            ...apiCity,
-            weatherDataId: mockCity?.id ?? null,
-            apiCity: true,
-          };
-        });
-
+        const apiCities = result.data.map(city => ({...city, apiCity:true}));
         setCities(apiCities);
 
-        setSelectedCity((currentCity) => {
-          const savedCityName = user
-            ? localStorage.getItem(`weather-city-${user.email}`)
-            : null;
+        // Read the latest persisted session, including a login during the request.
+        const savedUser = JSON.parse(localStorage.getItem("weather-user") || "null");
+        const savedCityName = savedUser
+          ? localStorage.getItem(`weather-city-${savedUser.email}`)
+          : null;
 
+        setSelectedCity((currentCity) => {
           return (
             apiCities.find((city) => city.name === savedCityName) ||
-            apiCities.find((city) => city.name === currentCity.name) ||
+            apiCities.find((city) => city.name === currentCity?.name) ||
             apiCities[0]
           );
         });
       } catch (error) {
         console.error("Помилка завантаження міст:", error);
 
-        setCities(
-          weatherData.cities.map((city) => ({
-            ...city,
-            weatherDataId: city.id,
-            apiCity: false,
-          })),
-        );
+        setCitiesError("Не вдалося завантажити міста. Перевірте Laravel API та оновіть сторінку.");
       } finally {
         setCitiesLoaded(true);
       }
@@ -163,7 +143,8 @@ function App() {
 
     fetchWeather();
 
-    return () => controller.abort();
+    const timer = setInterval(fetchWeather, 5*60*1000);
+    return () => {controller.abort(); clearInterval(timer);};
   }, [selectedCity, citiesLoaded]);
 
   // Збереження теми
@@ -187,16 +168,7 @@ function App() {
 
     const cityByName = cities.find((city) => city.name === savedCity);
 
-    const cityByOldId = weatherData.cities.find(
-      (city) => city.id === Number(savedCity),
-    );
-
-    const city =
-      cityByName ||
-      cities.find((item) => item.name === cityByOldId?.name) ||
-      cities[0];
-
-    setSelectedCity(city || weatherData.cities[0]);
+    setSelectedCity(cityByName || cities[0] || null);
   }
 
   // Збереження авторизованого користувача
@@ -285,7 +257,7 @@ function App() {
       localStorage.removeItem("weather-user");
       localStorage.removeItem("weather-token");
 
-      setSelectedCity(cities[0] || weatherData.cities[0]);
+      setSelectedCity(cities[0] || null);
       setActivePage("home");
     }
   }
@@ -328,7 +300,8 @@ function App() {
         <Sidebar activePage={activePage} setActivePage={setActivePage} />
 
         <div className="content-area">
-          {activePage === "home" && (
+          {!selectedCity && <p className="weather-status">{citiesError || "Завантаження міст..."}</p>}
+          {selectedCity && activePage === "home" && (
             <Home
               cities={cities}
               selectedCity={selectedCity}
@@ -339,7 +312,7 @@ function App() {
             />
           )}
 
-          {activePage === "statistics" && (
+          {selectedCity && activePage === "statistics" && (
             <Statistics
               cities={cities}
               selectedCity={selectedCity}
@@ -347,7 +320,7 @@ function App() {
             />
           )}
 
-          {activePage === "alerts" && (
+          {selectedCity && activePage === "alerts" && (
             <Alerts
               cities={cities}
               selectedCity={selectedCity}

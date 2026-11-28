@@ -12,10 +12,7 @@ class WeatherLogSeeder extends Seeder
     public function run(): void
     {
 
-        $end = CarbonImmutable::parse(
-            '2026-11-11 19:00:00',
-            'UTC'
-        );
+        $end = CarbonImmutable::now('UTC')->subDay()->endOfDay()->startOfHour();
 
         $start = $end->subHours(180 * 24 - 1);
 
