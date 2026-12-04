@@ -15,4 +15,7 @@ Schedule::command('weather:forecast-range --from=1 --to=24 --algorithm=similar_c
 // Finalize the previous UTC calendar day.
 Schedule::command('weather:aggregate')->dailyAt('00:05')->timezone('UTC')->withoutOverlapping();
 Schedule::command('weather:import-archive --days=14')->dailyAt('02:00')->timezone('UTC')->withoutOverlapping()->runInBackground();
-Schedule::command('weather:validate')->hourlyAt(35)->withoutOverlapping();
+Schedule::command('weather:validate')
+    ->hourlyAt(35)
+    ->withoutOverlapping()
+    ->appendOutputTo(storage_path('logs/weather-validation.log'));
