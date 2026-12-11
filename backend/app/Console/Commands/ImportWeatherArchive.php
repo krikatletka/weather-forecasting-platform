@@ -24,8 +24,6 @@ class ImportWeatherArchive extends Command
             return self::FAILURE;
         }
 
-        // ERA5 data has approximately 5 days of delay.
-        // Use a 6-day buffer to avoid incomplete recent data.
         $endDate = CarbonImmutable::now('UTC')
             ->startOfDay()
             ->subDays(6);
@@ -176,7 +174,6 @@ class ImportWeatherArchive extends Command
                     ];
                 }
 
-                // Insert new records or update existing archive records.
                 foreach (array_chunk($rows, 500) as $chunk) {
                     DB::table('weather_archive_logs')->upsert(
                         $chunk,
