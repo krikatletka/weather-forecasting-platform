@@ -7,25 +7,14 @@ use Illuminate\Support\Facades\DB;
 
 class PredictionService
 {
-    /**
-     * Джерело погодинних даних для реального прогнозування.
-     * Поточний стан береться лише з оперативної моделі Open-Meteo.
-     * ERA5 використовується окремо як історія для kNN; synthetic виключено.
-     */
     private const DATA_SOURCE = 'open_meteo_model';
     private const ARCHIVE_SOURCE = 'open_meteo_era5';
-    // 180 archived days plus the six-day publication buffer.
     private const ANALOG_LOOKBACK_DAYS = 371;
 
     public function __construct(
         private readonly ForecastAlgorithms $algorithms
     ) {
     }
-
-    /**
-     * Створює прогноз на майбутню годину,
-     * використовуючи лише дані, доступні на момент прогнозування.
-     */
     public function predict(
         int $cityId,
         CarbonImmutable $issuedAt,
@@ -56,8 +45,6 @@ class PredictionService
         }
         $target = $issuedAt->addHours($horizonHours);
 
-        // Беремо лише модельні погодинні дані,
-        // які були доступні до моменту прогнозування.
         $rows = DB::table('weather_logs')
             ->where('city_id', $cityId)
             ->where('data_source', self::DATA_SOURCE)
@@ -87,7 +74,6 @@ class PredictionService
             'UTC'
         );
 
-        // Не будуємо прогноз на основі застарілих даних.
         if ($currentAt->diffInHours($issuedAt, false) > 3) {
             throw new \RuntimeException(
                 'Latest Open-Meteo model data is stale. Run weather:ingest first.'
@@ -104,8 +90,7 @@ class PredictionService
                     $row->recorded_at,
                     'UTC'
                 );
-
-                // Беремо попередні значення для тієї самої години доби.
+                
                 if (
                     $when->hour === $target->hour &&
                     $when->lessThan($issuedAt) &&
@@ -124,8 +109,6 @@ class PredictionService
                 $samples, $target->getTimestamp() / 86400
             );
         } else {
-            // Build complete pairs independently in each source. Never join
-            // a model estimate to an ERA5 value or use a future observation.
             $pairs = $this->analogPairs(
                 'weather_logs', self::DATA_SOURCE,
                 $cityId, $issuedAt, $horizonHours, $current
@@ -134,9 +117,6 @@ class PredictionService
                 'weather_archive_logs', self::ARCHIVE_SOURCE,
                 $cityId, $issuedAt, $horizonHours, $current
             );
-
-            // Avoid double-counting overlapping timestamps. Prefer a complete
-            // operational-model pair over an archive pair for the same hour.
             $pairs = array_values($pairs + $archivePairs);
 
             $result = $this->algorithms->similarConditions(
@@ -192,8 +172,6 @@ class PredictionService
                 ];
             }
 
-            // Preserve the original issued prediction and its validation.
-            // Re-running the same issue/target/version must not rewrite history.
             return ['id' => (int) $existing->id, 'existing' => $existing];
         });
 
@@ -203,7 +181,7 @@ class PredictionService
                 'temperature' => (float) $existing->predicted_temp,
                 'precipitation' => (float) $existing->predicted_precipitation,
                 'confidence' => (float) $existing->confidence_score,
-                'samples' => null, // Original sample count is not persisted.
+                'samples' => null, 
             ];
         }
 
@@ -216,11 +194,6 @@ class PredictionService
         ] + $result;
     }
 
-    /**
-     * Find historical analogs with an exact same-source target hour.
-     * Both observations must precede the issue time. Pressure and humidity
-     * tolerances are also enforced by ForecastAlgorithms as a safeguard.
-     */
     private function analogPairs(
         string $table,
         string $source,
