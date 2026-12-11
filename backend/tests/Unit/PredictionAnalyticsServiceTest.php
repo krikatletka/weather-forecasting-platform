@@ -43,7 +43,7 @@ class PredictionAnalyticsServiceTest extends TestCase
             $this->row('historical_average', 10.0, 4.0, '2023-10-01 13:00:00'),
             $this->row('similar_conditions', 10.0, 1.0, '2023-10-01 12:00:00'),
             $this->row('similar_conditions', 10.0, 1.0, '2023-10-01 13:00:00'),
-            $this->row('similar_conditions', null, null, '2023-10-01 14:00:00'), // Ігнорується
+            $this->row('similar_conditions', null, null, '2023-10-01 14:00:00'), 
         ]);
 
         $service = new PredictionAnalyticsService();
