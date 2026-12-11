@@ -61,7 +61,6 @@ function App() {
     return result.message || "Сталася помилка. Спробуйте ще раз.";
   }
 
-  // Отримання списку міст із Laravel API
   useEffect(() => {
     async function fetchCities() {
       try {
@@ -76,7 +75,6 @@ function App() {
         const apiCities = result.data.map(city => ({...city, apiCity:true}));
         setCities(apiCities);
 
-        // Read the latest persisted session, including a login during the request.
         const savedUser = JSON.parse(localStorage.getItem("weather-user") || "null");
         const savedCityName = savedUser
           ? localStorage.getItem(`weather-city-${savedUser.email}`)
@@ -101,7 +99,6 @@ function App() {
     fetchCities();
   }, []);
 
-  // Отримання погоди для вибраного міста
   useEffect(() => {
     if (!citiesLoaded || !selectedCity?.apiCity) {
       return;
@@ -147,12 +144,10 @@ function App() {
     return () => {controller.abort(); clearInterval(timer);};
   }, [selectedCity, citiesLoaded]);
 
-  // Збереження теми
   useEffect(() => {
     localStorage.setItem("weather-theme", theme);
   }, [theme]);
 
-  // Збереження вибраного міста
   useEffect(() => {
     if (user && citiesLoaded && selectedCity) {
       localStorage.setItem(`weather-city-${user.email}`, selectedCity.name);
@@ -171,7 +166,6 @@ function App() {
     setSelectedCity(cityByName || cities[0] || null);
   }
 
-  // Збереження авторизованого користувача
   function saveUser(userData, userToken) {
     setUser(userData);
     setToken(userToken);
@@ -183,7 +177,6 @@ function App() {
     setActivePage("home");
   }
 
-  // Вхід через Laravel API
   async function handleLogin(email, password) {
     try {
       const response = await fetch(`${API_URL}/login`, {
@@ -207,7 +200,6 @@ function App() {
     }
   }
 
-  // Реєстрація через Laravel API
   async function handleRegister(name, email, password, confirmPassword) {
     try {
       const response = await fetch(`${API_URL}/register`, {
@@ -236,7 +228,6 @@ function App() {
     }
   }
 
-  // Вихід через Laravel API
   async function handleLogout() {
     try {
       if (token) {
