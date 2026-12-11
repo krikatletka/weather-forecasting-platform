@@ -36,7 +36,6 @@ class WeatherIngestionAlertsTest extends TestCase
         $this->now = CarbonImmutable::parse('2026-11-20 12:30:00', 'UTC');
     }
 
-    /** @param array<string, float> $rows час => температура */
     private function fakeApi(array $rows): void
     {
         $n = count($rows);
@@ -61,11 +60,11 @@ class WeatherIngestionAlertsTest extends TestCase
     {
         Event::fake([WeatherLogCreated::class]);
         $this->fakeApi([
-            '2026-11-18T10:00' => 5, // старий: записується, події немає
-            '2026-11-20T09:00' => 5, // старший за 3 год: події немає
-            '2026-11-20T10:00' => 5, // свіжий
-            '2026-11-20T11:00' => 5, // свіжий
-            '2026-11-20T12:00' => 5, // поточна година: пропускається
+            '2026-11-18T10:00' => 5, 
+            '2026-11-20T09:00' => 5, 
+            '2026-11-20T10:00' => 5, 
+            '2026-11-20T11:00' => 5, 
+            '2026-11-20T12:00' => 5, 
         ]);
 
         $first = $this->ingest();
@@ -74,7 +73,7 @@ class WeatherIngestionAlertsTest extends TestCase
 
         $second = $this->ingest();
         $this->assertSame(0, $second['inserted']);
-        Event::assertDispatchedTimes(WeatherLogCreated::class, 2); // повторний запуск не дублює
+        Event::assertDispatchedTimes(WeatherLogCreated::class, 2); 
     }
 
     public function test_ingestion_creates_one_alert_when_condition_starts(): void
@@ -89,8 +88,8 @@ class WeatherIngestionAlertsTest extends TestCase
         ]);
         $this->fakeApi([
             '2026-11-20T09:00' => 3,
-            '2026-11-20T10:00' => -2, // перехід: спрацьовує
-            '2026-11-20T11:00' => -3, // умова триває: мовчимо
+            '2026-11-20T10:00' => -2, 
+            '2026-11-20T11:00' => -3,
         ]);
 
         $this->ingest();
