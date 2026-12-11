@@ -29,7 +29,7 @@ class SendWeatherAlertJob implements ShouldQueue
         $log = NotificationLog::with('alertRule.user', 'alertRule.city')->find($this->notificationLogId);
 
         if (!$log || $log->status === 'sent') {
-            return; // повторний запуск не шле лист удруге
+            return; 
         }
 
         Mail::to($log->alertRule->user->email)
