@@ -6,7 +6,6 @@ function WeatherCard({ city, currentWeather = null }) {
   const pressure = currentWeather?.surface_pressure;
   const precipitation = currentWeather?.precipitation;
 
-  // Перетворення погодного коду API на іконку
   function getWeatherIcon(code) {
     if (code === 0) return "☀️";
     if ([1, 2].includes(code)) return "⛅";
@@ -48,7 +47,6 @@ function WeatherCard({ city, currentWeather = null }) {
 
   const feelsLike = currentWeather?.apparent_temperature;
 
-  // Перетворення напрямку вітру з градусів у сторони світу
   function getWindDirection(degrees) {
     if (degrees === null || degrees === undefined) {
       return "";
