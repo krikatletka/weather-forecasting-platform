@@ -50,7 +50,6 @@ function App() {
   const weatherLoading =
     citiesLoaded && selectedCity?.apiCity && !currentWeather && !weatherError;
 
-  // Отримання повідомлення про помилку від Laravel
   async function getErrorMessage(response) {
     const result = await response.json();
 
