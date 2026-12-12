@@ -5,7 +5,6 @@ namespace App\Services\Weather;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
-/** Aggregate UTC calendar days; timestamps in weather_logs are stored as UTC. */
 class DailyAggregationService
 {
     public function aggregate(CarbonImmutable $from, CarbonImmutable $to, ?int $cityId = null): int
@@ -35,7 +34,6 @@ class DailyAggregationService
         $total = 0;
         $batch = [];
         foreach ($query->cursor() as $row) {
-            // Circular average: 359° + 1° is 0°, not 180°.
             $direction = (int) round(rad2deg(atan2((float) $row->wind_sin, (float) $row->wind_cos)));
             $direction = ($direction + 360) % 360;
             $batch[] = [

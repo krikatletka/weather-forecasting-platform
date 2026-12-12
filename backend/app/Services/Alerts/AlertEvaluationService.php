@@ -8,7 +8,6 @@ use Illuminate\Support\Collection;
 
 class AlertEvaluationService
 {
-    /** parameter у правилі => колонка в weather_logs */
     public const PARAMETERS = [
         'temperature'      => 'temperature',
         'humidity'         => 'humidity',
@@ -19,10 +18,6 @@ class AlertEvaluationService
 
     public const OPERATORS = ['<', '>', '<=', '>='];
 
-    /**
-     * Правила, які спрацювали саме на цьому заміру
-     * (умова виконана зараз і не була виконана на попередньому).
-     */
     public function evaluate(WeatherLog $current, ?WeatherLog $previous = null): Collection
     {
         return AlertRule::query()

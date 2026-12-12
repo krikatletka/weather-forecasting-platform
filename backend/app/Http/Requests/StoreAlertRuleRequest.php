@@ -10,7 +10,7 @@ class StoreAlertRuleRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true; // доступ обмежує auth:sanctum на маршруті
+        return true; 
     }
 
     public function rules(): array

@@ -16,8 +16,6 @@ class EvaluateWeatherAlerts
     {
         $current = $event->weatherLog;
 
-        // Database defaults are not necessarily hydrated after Eloquent create().
-        // Read the persisted row before comparing records from the same source.
         if ($current->data_source === null) {
             $current = $current->fresh();
             if ($current === null || $current->data_source === null) {

@@ -11,12 +11,6 @@ class BacktestingService
     ) {
     }
 
-    /**
-     * Порівняння алгоритмів на архівних погодних даних.
-     *
-     * Використовуються лише записи до моменту прогнозування.
-     * Результат перевіряється за архівним значенням у майбутньому.
-     */
     public function run(?int $cityId = null, int $strideHours = 6): array
     {
         if ($strideHours < 1 || $strideHours > 24) {
@@ -66,8 +60,6 @@ class BacktestingService
                 continue;
             }
 
-            // Normalize timestamps and features once, rather than parsing
-            // the entire archive for every forecast and horizon.
             $map = [];
             foreach ($archive as $row) {
                 $timestamp = (new \DateTimeImmutable(
@@ -90,8 +82,6 @@ class BacktestingService
                     continue;
                 }
 
-                // Match only previously available candidate states. The same
-                // candidate list is reusable across all four horizons.
                 $eligible = [];
                 foreach ($times as $when) {
                     if ($when >= $issuedAt) {
@@ -112,7 +102,6 @@ class BacktestingService
                         continue;
                     }
 
-                    // Same UTC hour, last 14 days, chronological order.
                     $samples = [];
                     for ($when = $targetAt - 15 * 86400; $when < $issuedAt; $when += 86400) {
                         if ($when < $issuedAt - 14 * 86400 || !isset($map[$when])) {
@@ -131,7 +120,6 @@ class BacktestingService
                         $cityTested = true;
                     }
 
-                    // The outcome of each analog must also precede issuance.
                     $pairs = [];
                     foreach ($eligible as $when) {
                         $futureAt = $when + $offset;

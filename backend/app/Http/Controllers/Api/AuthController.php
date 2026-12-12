@@ -11,9 +11,7 @@ use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
-    /**
-     * Реєстрація користувача.
-     */
+
     public function register(Request $request): JsonResponse
     {
         $validated = $request->validate([
@@ -36,9 +34,7 @@ class AuthController extends Controller
         ], 201);
     }
 
-    /**
-     * Вхід користувача.
-     */
+
     public function login(Request $request): JsonResponse
     {
         $validated = $request->validate([
@@ -62,9 +58,7 @@ class AuthController extends Controller
         ]);
     }
 
-    /**
-     * Вихід користувача.
-     */
+
     public function logout(Request $request): JsonResponse
     {
         $request->user()->currentAccessToken()->delete();

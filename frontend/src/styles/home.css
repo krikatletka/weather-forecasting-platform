@@ -441,3 +441,16 @@
   color: var(--green);
   border-color: rgba(131, 217, 180, 0.15);
 }
+
+.weather-data-source {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-top: 1px solid rgba(131, 170, 255, 0.15);
+  color: #aab8d0;
+  font-size: 12px;
+  line-height: 1.5;
+  opacity: 0.85;
+}

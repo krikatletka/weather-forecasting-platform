@@ -9,7 +9,6 @@ use Illuminate\Support\Facades\Http;
 use App\Events\WeatherLogCreated;
 use Illuminate\Support\Facades\Log;
 
-/** Synchronize past-hour Open-Meteo model estimates. These are NOT measured observations. */
 class WeatherIngestionService
 {
     private const FIELDS = 'temperature_2m,relative_humidity_2m,surface_pressure,wind_speed_10m,wind_direction_10m,precipitation,weather_code';
@@ -77,16 +76,14 @@ class WeatherIngestionService
                 $failed++;
                 continue;
             }
-            // Keep synthetic and model data separate, including overlapping timestamps.
-            // Existing synthetic history is deliberately not overwritten.
+
             $log = WeatherLog::query()->firstOrCreate(
                 ['city_id' => $city->id, 'recorded_at' => $timestamp->format('Y-m-d H:i:s'), 'data_source' => 'open_meteo_model'],
                 $values
             );
             if ($log->wasRecentlyCreated) {
                 $inserted++;
-                // Лише свіжі записи: при першому запуску (past_days=14) чи після простою
-                // не надсилаємо листи про вчорашню погоду.
+
                 if ($timestamp->greaterThanOrEqualTo($now->subHours(self::ALERT_MAX_AGE_HOURS))) {
                     $this->notifyAlerts($log);
                 }
@@ -109,7 +106,7 @@ class WeatherIngestionService
         try {
             WeatherLogCreated::dispatch($log);
         } catch (\Throwable $e) {
-            // Збій сповіщень не повинен зупиняти збір погоди.
+
             Log::error('Alert evaluation failed', [
                 'weather_log_id' => $log->id,
                 'error' => $e->getMessage(),

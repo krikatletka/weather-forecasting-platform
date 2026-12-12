@@ -61,7 +61,6 @@ function App() {
     return result.message || "Сталася помилка. Спробуйте ще раз.";
   }
 
-  // Отримання списку міст із Laravel API
   useEffect(() => {
     async function fetchCities() {
       try {
@@ -76,7 +75,6 @@ function App() {
         const apiCities = result.data.map(city => ({...city, apiCity:true}));
         setCities(apiCities);
 
-        // Read the latest persisted session, including a login during the request.
         const savedUser = JSON.parse(localStorage.getItem("weather-user") || "null");
         const savedCityName = savedUser
           ? localStorage.getItem(`weather-city-${savedUser.email}`)
@@ -101,7 +99,6 @@ function App() {
     fetchCities();
   }, []);
 
-  // Отримання погоди для вибраного міста
   useEffect(() => {
     if (!citiesLoaded || !selectedCity?.apiCity) {
       return;

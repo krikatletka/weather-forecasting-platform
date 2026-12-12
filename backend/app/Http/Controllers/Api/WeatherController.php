@@ -11,10 +11,7 @@ use Illuminate\Support\Facades\Http;
 
 class WeatherController extends Controller
 {
-    /**
-     * Отримання актуальної погоди з Open-Meteo
-     * без змішування з погодинним рядом.
-     */
+
     public function current(int $cityId): JsonResponse
     {
         $city = City::where('is_active', true)->find($cityId);
@@ -60,7 +57,6 @@ class WeatherController extends Controller
                 ], 502);
             }
 
-            // Current model snapshot is displayed, not inserted into the hourly series.
             $weather = [
                 'recorded_at' => \Carbon\CarbonImmutable::parse($current['time'], 'UTC')->toIso8601String(),
                 'temperature' => $current['temperature_2m'],
@@ -86,9 +82,7 @@ class WeatherController extends Controller
         }
     }
 
-    /**
-     * Отримання історії погоди міста.
-     */
+
     public function history(Request $request, int $cityId): JsonResponse
     {
         $city = City::where('is_active', true)->find($cityId);
