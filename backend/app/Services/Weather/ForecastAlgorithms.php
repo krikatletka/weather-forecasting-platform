@@ -1,7 +1,6 @@
 <?php
 
 namespace App\Services\Weather;
-
 class ForecastAlgorithms
 {
     public function historicalAverage(array $observations, ?float $targetDay = null): ?array
@@ -12,7 +11,6 @@ class ForecastAlgorithms
         $observations = array_slice(array_values($observations), -14);
         $temperatures = array_column($observations, 'temperature');
         $precipitation = array_column($observations, 'precipitation');
-
         $days = array_map(fn ($row, $i) => (float) ($row['day'] ?? $i), $observations, array_keys($observations));
         $meanDay = array_sum($days) / count($days);
         $meanTemp = array_sum($temperatures) / count($temperatures);
@@ -33,7 +31,6 @@ class ForecastAlgorithms
             'samples' => count($observations),
         ];
     }
-
 
     public function similarConditions(array $current, array $pairs, int $k = 5): ?array
     {

@@ -43,7 +43,6 @@ class AlertRuleController extends Controller
         return response()->json(null, 204);
     }
 
-    /** Чужі й неіснуючі правила дають однаковий 404. */
     private function findOwned(Request $request, int $id): AlertRule
     {
         return AlertRule::where('user_id', $request->user()->id)->findOrFail($id);

@@ -1,9 +1,7 @@
 import { useState, useEffect } from "react";
 
-
 const API_URL = "http://localhost:8000/api";
 
-// Заголовки запитів із токеном авторизації
 function getHeaders(token) {
   return {
     "Content-Type": "application/json",
@@ -12,7 +10,6 @@ function getHeaders(token) {
   };
 }
 
-// Перетворення даних із Laravel у формат компонента
 function formatRule(rule) {
   return {
     id: rule.id,
@@ -56,7 +53,6 @@ function Alerts({ cities = [], token }) {
     above: "вище",
   };
 
-  // Отримання повідомлення про помилку Laravel
   async function getErrorMessage(response) {
     const result = await response.json();
 
@@ -67,7 +63,6 @@ function Alerts({ cities = [], token }) {
     return result.message || "Сталася помилка. Спробуйте ще раз.";
   }
 
-  // Завантаження правил із бази даних
   useEffect(() => {
     async function fetchRules() {
       if (!token) {
@@ -101,7 +96,6 @@ function Alerts({ cities = [], token }) {
     fetchRules();
   }, [token]);
 
-  // Додавання нового правила
   async function addRule(event) {
     event.preventDefault();
 
@@ -138,7 +132,6 @@ function Alerts({ cities = [], token }) {
     }
   }
 
-  // Видалення правила
   async function deleteRule(id) {
     try {
       setError("");
@@ -160,7 +153,6 @@ function Alerts({ cities = [], token }) {
     }
   }
 
-  // Увімкнення та вимкнення правила
   async function toggleRule(id) {
     const rule = rules.find((item) => item.id === id);
 

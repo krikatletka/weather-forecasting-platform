@@ -11,7 +11,6 @@ use Illuminate\Support\Facades\Http;
 
 class WeatherController extends Controller
 {
-
     public function current(int $cityId): JsonResponse
     {
         $city = City::where('is_active', true)->find($cityId);
@@ -81,7 +80,6 @@ class WeatherController extends Controller
             ], 500);
         }
     }
-
 
     public function history(Request $request, int $cityId): JsonResponse
     {

@@ -24,7 +24,6 @@ function Statistics({ cities, selectedCity, setSelectedCity }) {
     async function fetchStatistics() {
       try {
         const hours = period === "24" ? 24 : Number(period) * 24;
-        // Show only the current algorithm version and operational Open-Meteo data.
         const params = new URLSearchParams({
           city_id: String(cityId), hours: String(hours), source: "model", version: "2",
         });

@@ -67,9 +67,9 @@ class AlertNotificationTest extends TestCase
     {
         Queue::fake();
 
-        $this->handle($this->log(3, '2026-11-12 09:00:00'));   // умова не виконана
-        $this->handle($this->log(-2, '2026-11-12 10:00:00'));  // перехід: спрацювало
-        $this->handle($this->log(-3, '2026-11-12 11:00:00'));  // умова триває: мовчимо
+        $this->handle($this->log(3, '2026-11-12 09:00:00'));  
+        $this->handle($this->log(-2, '2026-11-12 10:00:00'));  
+        $this->handle($this->log(-3, '2026-11-12 11:00:00'));  
 
         $this->assertSame(1, NotificationLog::count());
         Queue::assertPushed(SendWeatherAlertJob::class, 1);
@@ -80,8 +80,8 @@ class AlertNotificationTest extends TestCase
         Queue::fake();
 
         $this->handle($this->log(-2, '2026-11-12 08:00:00'));
-        $this->handle($this->log(1, '2026-11-12 09:00:00'));   // скидання
-        $this->handle($this->log(-1, '2026-11-12 10:00:00'));  // знову спрацювало
+        $this->handle($this->log(1, '2026-11-12 09:00:00'));   
+        $this->handle($this->log(-1, '2026-11-12 10:00:00'));
 
         $this->assertSame(2, NotificationLog::count());
     }
@@ -126,7 +126,6 @@ class AlertNotificationTest extends TestCase
     public function test_rule_of_other_city_does_not_fire(): void
     {
         Queue::fake();
-        // Використовуємо makeCity із назвою 'Харків'
         $otherCity = $this->makeCity('Харків');
         $this->rule->update(['city_id' => $otherCity->id]);
 

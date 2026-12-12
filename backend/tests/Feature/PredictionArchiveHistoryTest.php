@@ -41,33 +41,27 @@ class PredictionArchiveHistoryTest extends TestCase
             $id = (int) $city->id;
             $this->observation('weather_logs', 'open_meteo_model', $id, $issue->subHour(), 10);
 
-            // Three complete 24-hour analogs, all beyond the former 90-day history.
             foreach ([150, 130, 110] as $days) {
                 $past = $issue->subDays($days);
                 $this->observation('weather_archive_logs', 'open_meteo_era5', $id, $past, 10);
                 $this->observation('weather_archive_logs', 'open_meteo_era5', $id, $past->addDay(), 12);
             }
 
-            // A duplicate complete pair from the live source must be counted only once.
             $past = $issue->subDays(150);
             $this->observation('weather_logs', 'open_meteo_model', $id, $past, 10);
             $this->observation('weather_logs', 'open_meteo_model', $id, $past->addDay(), 12);
 
-            // Reject pressure outside ±3 hPa.
             $past = $issue->subDays(100);
             $this->observation('weather_archive_logs', 'open_meteo_era5', $id, $past, 10, 1004);
             $this->observation('weather_archive_logs', 'open_meteo_era5', $id, $past->addDay(), 80);
 
-            // Reject a pair whose target falls exactly at issuance.
             $this->observation('weather_archive_logs', 'open_meteo_era5', $id, $issue->subDay(), 10);
             $this->observation('weather_archive_logs', 'open_meteo_era5', $id, $issue, 80);
 
-            // Do not join two different sources into a single historical pair.
             $past = $issue->subDays(90);
             $this->observation('weather_archive_logs', 'open_meteo_era5', $id, $past, 10);
             $this->observation('weather_logs', 'open_meteo_model', $id, $past->addDay(), 80);
 
-            // Ignore synthetic history.
             $past = $issue->subDays(80);
             $this->observation('weather_logs', 'synthetic', $id, $past, 10);
             $this->observation('weather_logs', 'synthetic', $id, $past->addDay(), 80);

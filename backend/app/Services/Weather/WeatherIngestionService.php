@@ -76,14 +76,12 @@ class WeatherIngestionService
                 $failed++;
                 continue;
             }
-
             $log = WeatherLog::query()->firstOrCreate(
                 ['city_id' => $city->id, 'recorded_at' => $timestamp->format('Y-m-d H:i:s'), 'data_source' => 'open_meteo_model'],
                 $values
             );
             if ($log->wasRecentlyCreated) {
                 $inserted++;
-
                 if ($timestamp->greaterThanOrEqualTo($now->subHours(self::ALERT_MAX_AGE_HOURS))) {
                     $this->notifyAlerts($log);
                 }
@@ -106,7 +104,6 @@ class WeatherIngestionService
         try {
             WeatherLogCreated::dispatch($log);
         } catch (\Throwable $e) {
-
             Log::error('Alert evaluation failed', [
                 'weather_log_id' => $log->id,
                 'error' => $e->getMessage(),

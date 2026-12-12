@@ -7,7 +7,6 @@ use Illuminate\Support\Facades\DB;
 
 class PredictionValidationService
 {
-
     public function validate(): int
     {
         $updated = 0;
@@ -69,7 +68,6 @@ class PredictionValidationService
         return $updated;
     }
 
-
     public function validateModelEstimates(): int
     {
         $updated = 0;
@@ -84,7 +82,6 @@ class PredictionValidationService
             ->where('generated_at', '<=', CarbonImmutable::now('UTC')->subHours(24)->format('Y-m-d H:i:s'))
             ->whereNotNull('predicted_temp')
             ->where('predicted_for_at', '<=', $completedUntil)
-
             ->whereColumn('predicted_for_at', '>', 'generated_at')
             ->whereExists(function ($query) {
                 $query->selectRaw('1')

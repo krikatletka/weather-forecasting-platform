@@ -7,17 +7,14 @@ use Illuminate\Support\Facades\DB;
 
 class PredictionService
 {
-
     private const DATA_SOURCE = 'open_meteo_model';
     private const ARCHIVE_SOURCE = 'open_meteo_era5';
-
     private const ANALOG_LOOKBACK_DAYS = 371;
 
     public function __construct(
         private readonly ForecastAlgorithms $algorithms
     ) {
     }
-
     public function predict(
         int $cityId,
         CarbonImmutable $issuedAt,
@@ -93,7 +90,7 @@ class PredictionService
                     $row->recorded_at,
                     'UTC'
                 );
-
+                
                 if (
                     $when->hour === $target->hour &&
                     $when->lessThan($issuedAt) &&
@@ -112,7 +109,6 @@ class PredictionService
                 $samples, $target->getTimestamp() / 86400
             );
         } else {
-
             $pairs = $this->analogPairs(
                 'weather_logs', self::DATA_SOURCE,
                 $cityId, $issuedAt, $horizonHours, $current
@@ -121,7 +117,6 @@ class PredictionService
                 'weather_archive_logs', self::ARCHIVE_SOURCE,
                 $cityId, $issuedAt, $horizonHours, $current
             );
-
             $pairs = array_values($pairs + $archivePairs);
 
             $result = $this->algorithms->similarConditions(
@@ -186,7 +181,7 @@ class PredictionService
                 'temperature' => (float) $existing->predicted_temp,
                 'precipitation' => (float) $existing->predicted_precipitation,
                 'confidence' => (float) $existing->confidence_score,
-                'samples' => null,
+                'samples' => null, 
             ];
         }
 

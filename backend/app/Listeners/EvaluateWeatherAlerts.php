@@ -15,7 +15,6 @@ class EvaluateWeatherAlerts
     public function handle(WeatherLogCreated $event): void
     {
         $current = $event->weatherLog;
-
         if ($current->data_source === null) {
             $current = $current->fresh();
             if ($current === null || $current->data_source === null) {

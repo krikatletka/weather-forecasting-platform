@@ -17,7 +17,6 @@ class AlertEvaluationService
     ];
 
     public const OPERATORS = ['<', '>', '<=', '>='];
-
     public function evaluate(WeatherLog $current, ?WeatherLog $previous = null): Collection
     {
         return AlertRule::query()

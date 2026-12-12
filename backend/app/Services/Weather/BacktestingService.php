@@ -59,7 +59,7 @@ class BacktestingService
             if ($archive->count() < 200) {
                 continue;
             }
-
+            
             $map = [];
             foreach ($archive as $row) {
                 $timestamp = (new \DateTimeImmutable(
@@ -81,7 +81,6 @@ class BacktestingService
                 if ($current === null) {
                     continue;
                 }
-
                 $eligible = [];
                 foreach ($times as $when) {
                     if ($when >= $issuedAt) {
